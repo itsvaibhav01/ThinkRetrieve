@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThinkRetrieve — retrieval-augmented test-time scaling</title>
+<meta name="description" content="ThinkRetrieve: procedural memory for reasoning models. Retrieve solved examples mid-thought — higher accuracy, fewer tokens, any chat API, no GPU.">
+<meta property="og:title" content="ThinkRetrieve — retrieval-augmented test-time scaling">
+<meta property="og:description" content="Index solved problems once; your reasoning model recalls the most similar worked solution mid-thought. Measured on a MacBook: +6.7 points over plain querying at the same budget.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%F0%9F%94%8E%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light;
+    --page:        #f9f9f7;
+    --surface:     #fcfcfb;
+    --ink:         #0b0b0b;
+    --ink-2:       #52514e;
+    --muted:       #898781;
+    --grid:        #e1e0d9;
+    --baseline:    #c3c2b7;
+    --border:      rgba(11,11,11,0.10);
+    --accent:      #2a78d6;   /* series 1 — ThinkRetrieve */
+    --accent-wash: rgba(42,120,214,0.07);
+    --accent-wash-2: rgba(42,120,214,0.14);
+    --series-2:    #eb6834;   /* series 2 — sequential TTS baseline */
+    --good:        #006300;
+    --code-bg:     #f1f0ec;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page:        #0d0d0d;
+      --surface:     #1a1a19;
+      --ink:         #ffffff;
+      --ink-2:       #c3c2b7;
+      --muted:       #898781;
+      --grid:        #2c2c2a;
+      --baseline:    #383835;
+      --border:      rgba(255,255,255,0.10);
+      --accent:      #3987e5;
+      --accent-wash: rgba(57,135,229,0.10);
+      --accent-wash-2: rgba(57,135,229,0.20);
+      --series-2:    #d95926;
+      --good:        #0ca30c;
+      --code-bg:     #161615;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:        #0d0d0d;
+    --surface:     #1a1a19;
+    --ink:         #ffffff;
+    --ink-2:       #c3c2b7;
+    --muted:       #898781;
+    --grid:        #2c2c2a;
+    --baseline:    #383835;
+    --border:      rgba(255,255,255,0.10);
+    --accent:      #3987e5;
+    --accent-wash: rgba(57,135,229,0.10);
+    --accent-wash-2: rgba(57,135,229,0.20);
+    --series-2:    #d95926;
+    --good:        #0ca30c;
+    --code-bg:     #161615;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font-family: var(--sans); font-size: 16px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover, a:focus-visible { text-decoration: underline; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted);
+  }
+
+  /* ---------- theme toggle ---------- */
+  .theme-toggle {
+    position: fixed; top: 16px; right: 16px; z-index: 50;
+    width: 40px; height: 40px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--ink-2); cursor: pointer;
+    transition: border-color .15s ease, color .15s ease, transform .15s ease;
+  }
+  .theme-toggle:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .theme-toggle svg { width: 18px; height: 18px; }
+  /* default (light): offer the moon (click → dark). dark: offer the sun. */
+  .theme-toggle .icon-sun { display: none; }
+  .theme-toggle .icon-moon { display: block; }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .theme-toggle .icon-sun { display: block; }
+    :root:where(:not([data-theme="light"])) .theme-toggle .icon-moon { display: none; }
+  }
+  :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+  :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+  :root[data-theme="light"] .theme-toggle .icon-sun { display: none; }
+  :root[data-theme="light"] .theme-toggle .icon-moon { display: block; }
+
+  /* ---------- hero ---------- */
+  header { padding: 72px 0 40px; }
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  @media (max-width: 880px) { .hero { grid-template-columns: 1fr; } }
+  h1 {
+    font-size: clamp(2rem, 4.5vw, 3.1rem); line-height: 1.08;
+    letter-spacing: -0.022em; font-weight: 800; margin: 14px 0 18px;
+    text-wrap: balance;
+  }
+  h1 .tr { color: var(--accent); }
+  .lede { color: var(--ink-2); font-size: 1.08rem; max-width: 34em; margin: 0 0 26px; }
+  .cta-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    display: inline-block; font-family: var(--mono); font-size: 14px;
+    padding: 10px 18px; border-radius: 6px; border: 1px solid var(--border);
+  }
+  .btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .btn.primary:hover { text-decoration: none; filter: brightness(1.08); }
+  .pipcmd {
+    font-family: var(--mono); font-size: 13.5px; background: var(--code-bg);
+    border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px;
+    color: var(--ink-2); white-space: nowrap; overflow-x: auto; max-width: 100%;
+  }
+  .pipcmd b { color: var(--ink); font-weight: 600; }
+  .reslinks { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+  .reslink {
+    display: inline-flex; align-items: center; gap: 11px;
+    padding: 10px 15px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); color: var(--ink); text-decoration: none;
+    transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  .reslink:hover {
+    border-color: var(--accent); transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(42,120,214,0.14); text-decoration: none;
+  }
+  .reslink svg { color: var(--accent); flex: none; width: 20px; height: 20px; }
+  .reslink .txt { display: flex; flex-direction: column; line-height: 1.2; }
+  .reslink .txt b { font-size: 14px; font-weight: 700; }
+  .reslink .txt .sub { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+
+  /* the trace demo */
+  .trace {
+    font-family: var(--mono); font-size: 13px; line-height: 1.65;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px 22px; overflow-x: auto;
+  }
+  .trace .tag { color: var(--muted); }
+  .trace .err { text-decoration: underline wavy var(--series-2); text-underline-offset: 3px; }
+  .trace .inject {
+    display: block; margin: 12px 0; padding: 10px 14px;
+    background: var(--accent-wash); border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+  }
+  .trace .inject .lbl {
+    display: block; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 6px; font-weight: 600;
+  }
+  .trace .fix { color: var(--good); }
+  @media (prefers-reduced-motion: no-preference) {
+    .trace .inject { animation: slide-in 0.9s ease 0.6s backwards; }
+    .trace .after { animation: fade-in 0.8s ease 1.4s backwards; }
+    @keyframes slide-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  }
+
+  /* ---------- sections ---------- */
+  section { padding: 44px 0; }
+  section + section { border-top: 1px solid var(--border); }
+  h2 {
+    font-size: 1.45rem; letter-spacing: -0.015em; font-weight: 750;
+    margin: 6px 0 8px; text-wrap: balance;
+  }
+  .section-note { color: var(--ink-2); max-width: 46em; margin: 0 0 28px; }
+
+  /* stat tiles */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  @media (max-width: 880px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  .tile {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 18px 14px;
+  }
+  .tile .val { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .tile .val .up { color: var(--good); font-size: 1.1rem; vertical-align: 0.35em; }
+  .tile .cap { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+
+  /* charts */
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 28px; }
+  @media (max-width: 880px) { .charts { grid-template-columns: 1fr; } }
+  .chart-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 18px 10px;
+  }
+  .chart-card h3 { margin: 0 0 2px; font-size: 1rem; font-weight: 650; }
+  .chart-card .sub { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; font-family: var(--mono); }
+  .legend { display: flex; gap: 16px; margin: 4px 0 6px; font-size: 12.5px; color: var(--ink-2); }
+  .legend .chip { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: var(--sans); font-size: 11px; fill: var(--muted); }
+  svg .dlabel { font-size: 11.5px; font-weight: 600; fill: var(--ink-2); }
+  svg .vlabel { font-size: 10.5px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+  details.tbl { margin: 8px 0 6px; }
+  details.tbl summary { font-family: var(--mono); font-size: 12px; color: var(--muted); cursor: pointer; }
+  details.tbl table { border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+  details.tbl th, details.tbl td { border: 1px solid var(--grid); padding: 4px 10px; text-align: right; font-variant-numeric: tabular-nums; }
+  details.tbl th:first-child, details.tbl td:first-child { text-align: left; }
+
+  #tooltip {
+    position: fixed; pointer-events: none; z-index: 10; display: none;
+    background: var(--ink); color: var(--page); font-family: var(--mono);
+    font-size: 12px; padding: 6px 10px; border-radius: 6px; white-space: nowrap;
+  }
+
+  /* how it works */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 880px) { .steps { grid-template-columns: 1fr; } }
+  .step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .step .n {
+    font-family: var(--mono); font-size: 12px; color: var(--accent);
+    font-weight: 700; letter-spacing: 0.08em;
+  }
+  .step h3 { margin: 8px 0 6px; font-size: 1.02rem; }
+  .step p { margin: 0; font-size: 14px; color: var(--ink-2); }
+  .step code { font-family: var(--mono); font-size: 12.5px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+
+  /* quickstart */
+  pre.code {
+    font-family: var(--mono); font-size: 13px; line-height: 1.6;
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px 22px; overflow-x: auto; margin: 0;
+  }
+  pre.code .c  { color: var(--muted); }
+  pre.code .k  { color: var(--accent); }
+  pre.code .s  { color: var(--good); }
+
+  /* use cases + backends */
+  .cases { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 880px) { .cases { grid-template-columns: 1fr; } }
+  .case { border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; background: var(--surface); }
+  .case h3 { margin: 0 0 4px; font-size: 0.98rem; }
+  .case p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+  .backends { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .backends span {
+    font-family: var(--mono); font-size: 12.5px; padding: 6px 12px;
+    border: 1px solid var(--border); border-radius: 999px; color: var(--ink-2);
+    background: var(--surface);
+  }
+
+  /* citation */
+  footer { padding: 44px 0 72px; border-top: 1px solid var(--border); color: var(--ink-2); font-size: 14px; }
+  footer .row { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<script>
+  /* apply saved theme before paint to avoid a flash */
+  (function () {
+    try {
+      var t = localStorage.getItem("tr-theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
+
+<button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">
+  <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+</button>
+
+<div id="tooltip" role="status"></div>
+
+<header class="wrap">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Open-source library · paper · research code</div>
+      <h1>Thinking longer isn’t thinking better.<br>
+          <span class="tr">Thinking with examples</span> is.</h1>
+      <p class="lede">
+        <strong>ThinkRetrieve</strong> is <em>procedural memory</em> for reasoning
+        models: index solved problems once, and the model recalls the most similar
+        worked solution <em>mid-thought</em> — at every reasoning step, right when
+        it's about to go wrong. Higher accuracy, fewer generated tokens, any chat
+        API, no GPU required.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://pypi.org/project/thinkretrieve/">Get started →</a>
+        <span class="pipcmd">$ <b>pip install "thinkretrieve[faiss]"</b></span>
+      </div>
+      <div class="reslinks">
+        <a class="reslink" href="https://arxiv.org/abs/XXXX.XXXXX" aria-label="Read the paper on arXiv">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          <span class="txt"><b>Paper</b><span class="sub">arXiv preprint</span></span>
+        </a>
+        <a class="reslink" href="https://github.com/itsvaibhav01/RAG_thinker" aria-label="View the source code on GitHub">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span class="txt"><b>Code</b><span class="sub">github.com/itsvaibhav01</span></span>
+        </a>
+        <a class="reslink" href="https://pypi.org/project/thinkretrieve/" aria-label="Install the library from PyPI">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span class="txt"><b>Library</b><span class="sub">pypi.org/project/thinkretrieve</span></span>
+        </a>
+      </div>
+    </div>
+    <div class="trace" aria-label="Example reasoning trace with a retrieved exemplar injected mid-thought">
+      <span class="tag">&lt;think&gt;</span><br>
+      The two rolls give 36 outcomes… so the probability
+      is <span class="err">1/6</span>. Let me double-check — yes, 1/6.
+      <span class="inject">
+        <span class="lbl">⤷ retrieved · similar solved problem (cos 0.87)</span>
+        <span class="tag">Problem:</span> Two fair dice are rolled…<br>
+        <span class="tag">Solution:</span> count <em>ordered</em> pairs — (1,2) and (2,1)
+        are distinct outcomes…
+      </span>
+      <span class="after">The example counts <em>ordered</em> pairs — I missed that.
+      There are 2 favourable outcomes, not 1:
+      <span class="fix">the answer is 2/36 · 6 = 1/3 ✓</span><br>
+      <span class="tag">&lt;/think&gt;</span></span>
+    </div>
+  </div>
+</header>
+
+<section class="wrap">
+  <div class="eyebrow">Results · 5 reasoning models × 4 benchmarks, 3-seed averages</div>
+  <h2>Wins every cell. Costs less than it looks.</h2>
+  <p class="section-note">
+    Sequential test-time scaling (the “Wait, let me think again” approach) degrades as
+    the thinking budget grows — models drift, cycle, and compound errors. Grounding each
+    step with a retrieved solved example reverses the curve.
+  </p>
+  <div class="tiles">
+    <div class="tile">
+      <div class="val">20 / 20</div>
+      <div class="cap">(model × benchmark) cells won vs. standard thinking, TTS, static ICL, and random retrieval</div>
+    </div>
+    <div class="tile">
+      <div class="val"><span class="up">▲</span>13.4 pts</div>
+      <div class="cap">AIME 2025, Qwen3-1.7B — 22.2% → 35.6% at the same thinking budget</div>
+    </div>
+    <div class="tile">
+      <div class="val">−18%</div>
+      <div class="cap">output tokens vs. TTS at equal budget (12,913 vs 15,847) — injected examples aren’t generated</div>
+    </div>
+    <div class="tile">
+      <div class="val">~6%</div>
+      <div class="cap">wall-clock overhead — 47 ms/step for FAISS + E5 retrieval, on CPU</div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="chart-card">
+      <h3>More thinking budget helps — only with retrieval</h3>
+      <p class="sub">MATH-500 accuracy (%) vs. thinking budget · Qwen3-1.7B · 3 seeds</p>
+      <div class="legend">
+        <span class="chip"><span class="sw" style="background:var(--accent)"></span>ThinkRetrieve</span>
+        <span class="chip"><span class="sw" style="background:var(--series-2)"></span>Sequential TTS</span>
+      </div>
+      <svg viewBox="0 0 520 300" role="img" aria-label="Line chart: ThinkRetrieve accuracy rises from 91.5 to 92.1 percent as the thinking budget grows from 8K to 22K tokens, while sequential test-time scaling falls from 89.2 to 87.5 percent.">
+        <g stroke="var(--grid)" stroke-width="1">
+          <line x1="44" y1="260" x2="440" y2="260"></line>
+          <line x1="44" y1="194" x2="440" y2="194"></line>
+          <line x1="44" y1="127" x2="440" y2="127"></line>
+          <line x1="44" y1="61"  x2="440" y2="61"></line>
+        </g>
+        <g text-anchor="end">
+          <text x="38" y="264">86</text>
+          <text x="38" y="198">88</text>
+          <text x="38" y="131">90</text>
+          <text x="38" y="65">92</text>
+        </g>
+        <g text-anchor="middle">
+          <text x="52"  y="282">8K</text>
+          <text x="268" y="282">16K</text>
+          <text x="430" y="282">22K</text>
+        </g>
+        <line x1="44" y1="260" x2="440" y2="260" stroke="var(--baseline)" stroke-width="1"></line>
+        <polyline points="52,154 268,167 430,212" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+        <polyline points="52,79 268,66 430,57" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+        <g fill="var(--series-2)" stroke="var(--surface)" stroke-width="2">
+          <circle cx="52" cy="154" r="4.5"></circle><circle cx="268" cy="167" r="4.5"></circle><circle cx="430" cy="212" r="4.5"></circle>
+        </g>
+        <g fill="var(--accent)" stroke="var(--surface)" stroke-width="2">
+          <circle cx="52" cy="79" r="4.5"></circle><circle cx="268" cy="66" r="4.5"></circle><circle cx="430" cy="57" r="4.5"></circle>
+        </g>
+        <text class="dlabel" x="446" y="61" style="fill:var(--accent)">92.1</text>
+        <text class="dlabel" x="446" y="216" style="fill:var(--series-2)">87.5</text>
+        <g class="hit" fill="transparent">
+          <circle cx="52" cy="79" r="14" data-tip="ThinkRetrieve · 8K · 91.5%"></circle>
+          <circle cx="268" cy="66" r="14" data-tip="ThinkRetrieve · 16K · 91.9%"></circle>
+          <circle cx="430" cy="57" r="14" data-tip="ThinkRetrieve · 22K · 92.1%"></circle>
+          <circle cx="52" cy="154" r="14" data-tip="Sequential TTS · 8K · 89.2%"></circle>
+          <circle cx="268" cy="167" r="14" data-tip="Sequential TTS · 16K · 88.8%"></circle>
+          <circle cx="430" cy="212" r="14" data-tip="Sequential TTS · 22K · 87.5%"></circle>
+        </g>
+      </svg>
+      <details class="tbl">
+        <summary>data table</summary>
+        <table>
+          <tr><th>Budget</th><th>Sequential TTS</th><th>ThinkRetrieve</th></tr>
+          <tr><td>8K</td><td>89.2</td><td>91.5</td></tr>
+          <tr><td>16K</td><td>88.8</td><td>91.9</td></tr>
+          <tr><td>22K</td><td>87.5</td><td>92.1</td></tr>
+        </table>
+      </details>
+    </div>
+
+    <div class="chart-card">
+      <h3>Largest gains where reasoning is hardest</h3>
+      <p class="sub">AIME 2025 best accuracy (%) · 3 seeds</p>
+      <div class="legend">
+        <span class="chip"><span class="sw" style="background:var(--accent)"></span>ThinkRetrieve</span>
+        <span class="chip"><span class="sw" style="background:var(--series-2)"></span>Sequential TTS</span>
+      </div>
+      <svg viewBox="0 0 520 300" role="img" aria-label="Grouped bar chart of AIME 2025 accuracy for five models. ThinkRetrieve beats sequential test-time scaling on every model, with the largest gap on Qwen3-1.7B: 35.6 versus 22.2 percent.">
+        <g stroke="var(--grid)" stroke-width="1">
+          <line x1="36" y1="201" x2="504" y2="201"></line>
+          <line x1="36" y1="142" x2="504" y2="142"></line>
+          <line x1="36" y1="83"  x2="504" y2="83"></line>
+          <line x1="36" y1="24"  x2="504" y2="24"></line>
+        </g>
+        <g text-anchor="end">
+          <text x="30" y="264">0</text>
+          <text x="30" y="205">20</text>
+          <text x="30" y="146">40</text>
+          <text x="30" y="87">60</text>
+          <text x="30" y="28">80</text>
+        </g>
+        <!-- bars: TTS (orange) then Ours (blue), 2px gap -->
+        <g class="hit">
+          <path d="M55.4,260 L55.4,195.3 Q55.4,191.3 59.4,191.3 L77.4,191.3 Q81.4,191.3 81.4,195.3 L81.4,260 Z" fill="var(--series-2)" data-tip="DeepSeek-R1-1.5B · TTS · 23.3%"></path>
+          <path d="M83.4,260 L83.4,175.5 Q83.4,171.5 87.4,171.5 L105.4,171.5 Q109.4,171.5 109.4,175.5 L109.4,260 Z" fill="var(--accent)" data-tip="DeepSeek-R1-1.5B · ThinkRetrieve · 30.0%"></path>
+          <path d="M148.2,260 L148.2,198.5 Q148.2,194.5 152.2,194.5 L170.2,194.5 Q174.2,194.5 174.2,198.5 L174.2,260 Z" fill="var(--series-2)" data-tip="Qwen3-1.7B · TTS · 22.2%"></path>
+          <path d="M176.2,260 L176.2,159 Q176.2,155 180.2,155 L198.2,155 Q202.2,155 202.2,159 L202.2,260 Z" fill="var(--accent)" data-tip="Qwen3-1.7B · ThinkRetrieve · 35.6%"></path>
+          <path d="M241,260 L241,172.3 Q241,168.3 245,168.3 L263,168.3 Q267,168.3 267,172.3 L267,260 Z" fill="var(--series-2)" data-tip="Qwen3.5-2B · TTS · 31.1%"></path>
+          <path d="M269,260 L269,162.5 Q269,158.5 273,158.5 L291,158.5 Q295,158.5 295,162.5 L295,260 Z" fill="var(--accent)" data-tip="Qwen3.5-2B · ThinkRetrieve · 34.4%"></path>
+          <path d="M333.8,260 L333.8,74 Q333.8,70 337.8,70 L355.8,70 Q359.8,70 359.8,74 L359.8,260 Z" fill="var(--series-2)" data-tip="Qwen3-4B · TTS · 64.4%"></path>
+          <path d="M361.8,260 L361.8,67.2 Q361.8,63.2 365.8,63.2 L383.8,63.2 Q387.8,63.2 387.8,67.2 L387.8,260 Z" fill="var(--accent)" data-tip="Qwen3-4B · ThinkRetrieve · 66.7%"></path>
+          <path d="M426.6,260 L426.6,60.7 Q426.6,56.7 430.6,56.7 L448.6,56.7 Q452.6,56.7 452.6,60.7 L452.6,260 Z" fill="var(--series-2)" data-tip="Qwen3-8B · TTS · 68.9%"></path>
+          <path d="M454.6,260 L454.6,54.3 Q454.6,50.3 458.6,50.3 L476.6,50.3 Q480.6,50.3 480.6,54.3 L480.6,260 Z" fill="var(--accent)" data-tip="Qwen3-8B · ThinkRetrieve · 71.1%"></path>
+        </g>
+        <g class="vlabel" text-anchor="middle">
+          <text x="96.4" y="164">30.0</text>
+          <text x="189.2" y="148">35.6</text>
+          <text x="282" y="151">34.4</text>
+          <text x="374.8" y="56">66.7</text>
+          <text x="467.6" y="43">71.1</text>
+        </g>
+        <line x1="36" y1="260" x2="504" y2="260" stroke="var(--baseline)" stroke-width="1"></line>
+        <g text-anchor="middle">
+          <text x="82.4"  y="280">DS-R1-1.5B</text>
+          <text x="175.2" y="280">Qwen3-1.7B</text>
+          <text x="268"   y="280">Qwen3.5-2B</text>
+          <text x="360.8" y="280">Qwen3-4B</text>
+          <text x="453.6" y="280">Qwen3-8B</text>
+        </g>
+      </svg>
+      <details class="tbl">
+        <summary>data table</summary>
+        <table>
+          <tr><th>Model</th><th>TTS</th><th>ThinkRetrieve</th></tr>
+          <tr><td>DeepSeek-R1-Qwen-1.5B</td><td>23.3</td><td>30.0</td></tr>
+          <tr><td>Qwen3-1.7B</td><td>22.2</td><td>35.6</td></tr>
+          <tr><td>Qwen3.5-2B</td><td>31.1</td><td>34.4</td></tr>
+          <tr><td>Qwen3-4B</td><td>64.4</td><td>66.7</td></tr>
+          <tr><td>Qwen3-8B</td><td>68.9</td><td>71.1</td></tr>
+        </table>
+      </details>
+    </div>
+  </div>
+  <p class="section-note" style="margin-top:18px; font-size:13.5px;">
+    Full tables — GSM-8K, SciQ, cross-domain corpora, Qwen3-32B, ablations
+    (random retrieval, static ICL, encoder and query-formulation choices), and
+    decontamination &amp; answer-leakage audits — are in the paper.
+    A key ablation: input-level RAG with the <em>same</em> retrieved content is
+    ≈ neutral (88.8% vs 89.1% baseline); injecting it <em>inside the trace</em>
+    adds the gain. <strong>Where you inject matters more than what you retrieve.</strong>
+  </p>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">Evidence · beyond the headline numbers</div>
+  <h2>Why we believe it’s the mechanism, not luck</h2>
+  <p class="section-note">
+    Four controls from the paper separate the retrieval effect from confounds.
+    All numbers are from the paper’s evaluation protocol (3 seeds, LLM-judge
+    scoring).
+  </p>
+  <div class="cases">
+    <div class="case">
+      <h3>Beats compute-matched self-consistency</h3>
+      <p>At the <em>same total token budget</em>, one ThinkRetrieve trajectory
+         outperforms majority voting over k = 2, 4, and 8 independent traces.
+         The gain isn’t “more compute” — it’s where the compute goes.</p>
+    </div>
+    <div class="case">
+      <h3>Helps 13× more often than it hurts</h3>
+      <p>Paired per-problem analysis (Qwen3-4B, MATH-500, B=12K): retrieval fixes
+         <strong>26.5%</strong> of the problems sequential TTS misses while breaking only
+         <strong>2.0%</strong> it got right — significant under McNemar’s exact test
+         (p ≈ 6×10⁻¹²).</p>
+    </div>
+    <div class="case">
+      <h3>Not answer leakage</h3>
+      <p>Two-stage decontamination (exact match + cosine &gt; 0.90 on joint QA
+         embeddings), a top-1 exemplar audit (zero shared answers), and a strict
+         filter blocking any exemplar whose answer equals the gold —
+         <em>accuracy unchanged</em>. The gains are procedural.</p>
+    </div>
+    <div class="case">
+      <h3>Robust to the wrong corpus</h3>
+      <p>Even with a deliberately mismatched bank (science examples for math
+         questions and vice-versa), accuracy stays at or above no-retrieval —
+         so an imperfect domain bank fails soft, not hard.</p>
+    </div>
+  </div>
+  <details class="tbl" style="margin-top:14px;">
+    <summary>corpus-mismatch data (accuracy %, 3 seeds)</summary>
+    <table>
+      <tr><th>Benchmark · model</th><th>No retrieval</th><th>Matched bank</th><th>Cross-domain bank</th></tr>
+      <tr><td>MATH-500 · Qwen3-1.7B</td><td>90.2</td><td>92.5</td><td>91.5</td></tr>
+      <tr><td>MATH-500 · Qwen3-8B</td><td>93.2</td><td>94.8</td><td>93.8</td></tr>
+      <tr><td>SciQ · Qwen3-1.7B</td><td>93.2</td><td>94.5</td><td>94.2</td></tr>
+      <tr><td>SciQ · Qwen3-8B</td><td>95.8</td><td>96.8</td><td>96.6</td></tr>
+    </table>
+  </details>
+  <p class="section-note" style="margin-top:16px; font-size:13.5px;">
+    How this differs from Search-o1, RAT, and agentic-search methods: those
+    retrieve <em>documents and facts</em> (what to know). ThinkRetrieve retrieves
+    <em>complete solved examples</em> (how to reason) and injects them inside the
+    live thinking trace. A reproduction script for the API path ships in the repo
+    (<span style="font-family:var(--mono); font-size:12.5px;">scripts/bench_thinkretrieve_bedrock.py</span> —
+    AIME 2025, TTS vs ThinkRetrieve over Amazon Bedrock).
+  </p>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">Method</div>
+  <h2>How a step works</h2>
+  <p class="section-note">
+    Whenever the model tries to end its reasoning — or thinks too long without
+    stopping — ThinkRetrieve intervenes. The loop needs three chat calls and a
+    vector index; nothing else.
+  </p>
+  <div class="steps">
+    <div class="step">
+      <div class="n">STEP 1 · PROBE</div>
+      <h3>Elicit an interim answer</h3>
+      <p>Temporarily close the thinking block and ask for the current best answer.
+         It’s used only as a retrieval signal, then discarded — it captures the
+         model’s <em>reasoning state</em>, not just the question.</p>
+    </div>
+    <div class="step">
+      <div class="n">STEP 2 · RETRIEVE</div>
+      <h3>Search solved examples</h3>
+      <p>Embed <code>query: {question} solution: {interim}</code> (E5) and search a
+         FAISS bank of worked solutions by cosine similarity. QA-to-QA matching finds
+         problems with similar <em>solution strategies</em>, not similar phrasing.</p>
+    </div>
+    <div class="step">
+      <div class="n">STEP 3 · INJECT</div>
+      <h3>Continue, grounded</h3>
+      <p>Append the retrieved problem + solution into the trace with a
+         reconsideration prompt and let the model keep thinking. Used examples are
+         never repeated; injected tokens count against the thinking budget.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">Don’t take our word for it</div>
+  <h2>Run the comparison on your machine</h2>
+  <p class="section-note">
+    One command indexes GSM8K’s training solutions, answers test questions twice
+    with the <em>same model and same thinking budget</em> — plain long thinking
+    vs. ThinkRetrieve — and prints the table. Checkpointed, resumable, and the
+    baseline is just <code style="font-family:var(--mono); font-size:14px;">retriever=None</code>,
+    so it’s always apples-to-apples.
+  </p>
+  <pre class="code"><span class="c"># Amazon Bedrock:</span>
+python examples/compare_tts_vs_thinkretrieve.py <span class="k">--backend</span> bedrock <span class="k">--model</span> qwen.qwen3-32b-v1:0
+
+<span class="c"># or a local model on your laptop (Ollama):</span>
+python examples/compare_tts_vs_thinkretrieve.py <span class="k">--backend</span> openai <span class="k">--model</span> qwen3:4b
+
+<span class="c"># Measured output — MacBook (24 GB), Qwen3-1.7B-4bit via MLX,</span>
+<span class="c"># 60 GSM8K questions, identical 2,048-token thinking budget:</span>
+<span class="c">#</span>
+<span class="c">#                            accuracy   thinking tok/q</span>
+<span class="c"># plain query                   38.3%          888</span>
+<span class="c"># standard RAG (prepended)      36.7%          921</span>
+<span class="c"># long thinking (TTS)           36.7%         1874</span>
+<span class="s"># thinkretrieve                 45.0%         1794   ← +6.7 vs plain</span>
+<span class="c">#</span>
+<span class="c"># paired: fixes 6 plain-query failures, breaks 2 (3:1)</span></pre>
+
+  <div class="cases" style="margin-top:26px;">
+    <div class="case">
+      <h3>① Upgrade your RAG — same index, new injection point</h3>
+      <p>Prompt-level RAG is ≈ neutral on reasoning tasks; injecting the <em>same</em>
+         content inside the trace is what wins (paper §5). Wrap your existing
+         vector DB in a 5-line <code style="font-family:var(--mono)">Retriever</code>
+         and keep everything else.</p>
+    </div>
+    <div class="case">
+      <h3>② Procedural memory for agents</h3>
+      <p>Facts aren’t the only memory. After a task is solved and verified:
+         <code style="font-family:var(--mono)">memory.add(task, solution)</code> —
+         the agent recalls <em>how</em> it solved similar tasks, mid-reasoning,
+         next time. Measured: a memory of just 23 of the agent’s <em>own</em>
+         verified solutions rescued as many of its failures (6/37) as a
+         4,000-example curated bank.</p>
+    </div>
+    <div class="case">
+      <h3>③ A free upgrade for small local models</h3>
+      <p>Reasoning drift is worst in the 1–4B models people run on laptops —
+         and that’s where the gains are biggest (+13.4 pts AIME on a 1.7B).
+         Point the backend at Ollama/LM Studio/MLX and reuse any bank.</p>
+    </div>
+  </div>
+  <p class="section-note" style="margin-top:14px; font-size:13.5px;">
+    Full walkthrough of all three recipes:
+    <span style="font-family:var(--mono); font-size:12.5px;">thinkretrieve/TUTORIAL.md</span> in the repo.
+  </p>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">Quickstart</div>
+  <h2>Ten lines, any backend</h2>
+  <pre class="code"><span class="k">from</span> thinkretrieve <span class="k">import</span> ThinkRetrieve, FaissRetriever, OpenAICompatBackend
+
+<span class="c"># 1 · an example bank = any solved (question, solution) pairs</span>
+retriever = FaissRetriever.from_examples([
+    (<span class="s">"A jacket costs $120 and is discounted 25%. Final price?"</span>,
+     <span class="s">"Discount = 0.25*120 = 30. Final = 120-30 = 90. Answer: $90"</span>),
+    <span class="c"># ... datasets, textbooks, runbooks, past tickets ...</span>
+])
+
+<span class="c"># 2 · any OpenAI-compatible server or API (Ollama shown)</span>
+backend = OpenAICompatBackend(model=<span class="s">"qwen3:4b"</span>,
+                              base_url=<span class="s">"http://localhost:11434/v1"</span>)
+
+<span class="c"># 3 · retrieval-augmented reasoning</span>
+result = ThinkRetrieve(backend, retriever).run(
+    <span class="s">"A phone costs $250 after a 20% discount. Original price?"</span>)
+<span class="k">print</span>(result.answer, result.retrievals)</pre>
+  <div class="backends">
+    <span>Ollama</span><span>LM Studio</span><span>MLX</span><span>llama.cpp</span>
+    <span>vLLM</span><span>OpenAI</span><span>Anthropic</span><span>Amazon Bedrock</span>
+    <span>Together · Groq · DeepSeek · OpenRouter</span>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">Where it helps</div>
+  <h2>Ready-made banks already exist for these domains</h2>
+  <p class="section-note">
+    ThinkRetrieve needs one thing: a corpus of problems paired with worked,
+    step-by-step solutions. These are public, sizable, and drop straight into
+    <code style="font-family:var(--mono); font-size:14px;">FaissRetriever.from_examples(...)</code>:
+  </p>
+  <div class="cases">
+    <div class="case">
+      <h3>Competition &amp; school math — validated in the paper</h3>
+      <p><a href="https://huggingface.co/datasets/AI-MO/NuminaMath-1.5">NuminaMath-1.5</a>
+         (860K problem–solution pairs — the paper’s bank),
+         <a href="https://huggingface.co/datasets/EleutherAI/hendrycks_math">MATH</a>
+         (12.5K with full LaTeX solutions), GSM8K, MetaMathQA, OpenMathInstruct.</p>
+    </div>
+    <div class="case">
+      <h3>Science QA — validated in the paper</h3>
+      <p><a href="https://huggingface.co/datasets/allenai/sciq">SciQ</a> training split
+         as the bank (+1.0–1.3 pts across five models on the SciQ test set).</p>
+    </div>
+    <div class="case">
+      <h3>Competitive programming — untested, bank exists</h3>
+      <p><a href="https://huggingface.co/datasets/open-r1/codeforces">open-r1/codeforces</a>:
+         10K+ Codeforces problems with editorials and ~100K DeepSeek-R1 reasoning
+         traces. If you try it, tell us what you find.</p>
+    </div>
+    <div class="case">
+      <h3>Knowledge-bound factual QA — measured: no gain</h3>
+      <p>We tested <a href="https://huggingface.co/datasets/UCSC-VLAA/MedReason">MedReason</a>
+         medical MCQ (n=40, same setup as the GSM8K run): plain 35%, long thinking 30%,
+         ThinkRetrieve 30%. When a question needs a missing <em>fact</em> rather than a
+         reasoning procedure, exemplars can’t supply it — exactly the method’s stated
+         scope (“how to reason, not what facts”). Know this boundary before adopting.</p>
+    </div>
+    <div class="case">
+      <h3>Small local models</h3>
+      <p>Reasoning drift is worst in 1–4B models — exactly what runs on a laptop
+         via Ollama/MLX. A 1.7B model gains 13 points on AIME 2025.</p>
+    </div>
+    <div class="case">
+      <h3>Private corpora &amp; synthesis</h3>
+      <p>Runbooks, solved tickets, graded homework, worked financial analyses —
+         or generate question–solution pairs once with a strong model and retrieve
+         from them forever. Mismatched banks fail soft (see Evidence).</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="eyebrow">Paper</div>
+  <h2>Citation</h2>
+  <p class="section-note">
+    <em>ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling</em>.
+    The research harness — all baselines, trigger studies, graders, and audits —
+    lives in the same repository as the library.
+  </p>
+  <pre class="code">@article{thinkretrieve2026,
+  title   = {ThinkRetrieve: Retrieval-Augmented Reasoning Traces
+             for Test-Time Scaling},
+  author  = {Singh, Vaibhav and others},
+  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  year    = {2026}
+}</pre>
+</section>
+
+<footer class="wrap">
+  <div class="row">
+    <span>MIT licensed · <a href="https://github.com/itsvaibhav01/RAG_thinker">github.com/itsvaibhav01/RAG_thinker</a></span>
+    <span class="eyebrow">think → retrieve → inject → repeat</span>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var tip = document.getElementById("tooltip");
+    document.querySelectorAll("[data-tip]").forEach(function (el) {
+      el.addEventListener("mousemove", function (e) {
+        tip.textContent = el.getAttribute("data-tip");
+        tip.style.display = "block";
+        tip.style.left = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8) + "px";
+        tip.style.top = (e.clientY - 34) + "px";
+      });
+      el.addEventListener("mouseleave", function () { tip.style.display = "none"; });
+    });
+
+    var root = document.documentElement;
+    function currentTheme() {
+      var t = root.getAttribute("data-theme");
+      if (t) return t;
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    var toggle = document.getElementById("theme-toggle");
+    if (toggle) toggle.addEventListener("click", function () {
+      var next = currentTheme() === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("tr-theme", next); } catch (e) {}
+    });
+  })();
+</script>
+
+</body>
+</html>

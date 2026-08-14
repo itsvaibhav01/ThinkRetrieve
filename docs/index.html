@@ -312,6 +312,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           <span class="txt"><b>Tutorial</b><span class="sub">offline and full runs</span></span>
         </a>
+        <a class="reslink" href="article/" aria-label="Read the science-agent case-study article">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="17" y2="7"/><line x1="9" y1="11" x2="16" y2="11"/></svg>
+          <span class="txt"><b>New article</b><span class="sub">science agent · 0/6 → 5/6</span></span>
+        </a>
       </div>
     </div>
     <div class="trace" aria-label="Example reasoning trace with a retrieved exemplar injected mid-thought">
@@ -702,6 +706,14 @@ result = ThinkRetrieve(backend, retriever).run(
       <h3>Science QA — validated in the paper</h3>
       <p><a href="https://huggingface.co/datasets/allenai/sciq">SciQ</a> training split
          as the bank (+1.0–1.3 pts across five models on the SciQ test set).</p>
+    </div>
+    <div class="case">
+      <h3>Science-agent tool dispatch — runnable case study</h3>
+      <p>On six simulated cell-culture incidents, diagnosis-driven retrieval
+         selected the private SOP and correct tool route in 4/6 cases with a
+         local Qwen 3.5 4B and 5/6 with 9B; the three controls scored 0–2/6.
+         This is a small use-case demo, not a biological safety benchmark.
+         <a href="article/">Read the visual article →</a> · <a href="https://github.com/itsvaibhav01/ThinkRetrieve/tree/main/thinkretrieve/benchmarks/science_agent">runner and raw outputs</a></p>
     </div>
     <div class="case">
       <h3>Competitive programming — untested, bank exists</h3>

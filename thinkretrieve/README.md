@@ -143,6 +143,10 @@ if verified(result):            # tests pass / human approves
     memory.add(task, result.answer)   # the agent now remembers HOW
     memory.save("agent_memory")
 ```
+
+A measured local example of this pattern is the
+[science diagnosis → tool dispatch case study](benchmarks/science_agent/README.md),
+including its runner, four controls, raw 4B/9B outputs, and limitations.
 </details>
 
 <details>

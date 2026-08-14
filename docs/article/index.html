@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your RAG Agent May Be Searching Too Early · ThinkRetrieve</title>
+  <meta name="description" content="Why reasoning-aware retrieval helped a small local model recall the right private procedure and dispatch the correct tool route.">
+  <link rel="canonical" href="https://itsvaibhav01.github.io/ThinkRetrieve/article/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ThinkRetrieve">
+  <meta property="og:title" content="Your RAG Agent May Be Searching Too Early">
+  <meta property="og:description" content="Why reasoning-aware retrieval helped a small local model recall the right private procedure and dispatch the correct tool route.">
+  <meta property="og:url" content="https://itsvaibhav01.github.io/ThinkRetrieve/article/">
+  <meta property="og:image" content="https://itsvaibhav01.github.io/ThinkRetrieve/article/assets/accuracy-by-method.png">
+  <meta property="og:image:width" content="1400">
+  <meta property="og:image:height" content="780">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Your RAG Agent May Be Searching Too Early">
+  <meta name="twitter:description" content="A local 9B model went from 0/6 to 5/6 when retrieval waited for its diagnosis.">
+  <meta name="twitter:image" content="https://itsvaibhav01.github.io/ThinkRetrieve/article/assets/accuracy-by-method.png">
+  <meta name="theme-color" content="#faf9f6">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Your RAG Agent May Be Searching Too Early",
+    "description": "Why reasoning-aware retrieval helped a small local model recall the right private procedure and dispatch the correct tool route.",
+    "author": {"@type": "Person", "name": "Vaibhav Singh"},
+    "datePublished": "2026-08-15",
+    "mainEntityOfPage": "https://itsvaibhav01.github.io/ThinkRetrieve/article/",
+    "image": "https://itsvaibhav01.github.io/ThinkRetrieve/article/assets/accuracy-by-method.png",
+    "about": ["retrieval-augmented generation", "AI agents", "reasoning models", "procedural memory"]
+  }
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #faf9f6;
+      --paper: #ffffff;
+      --ink: #121722;
+      --ink-2: #3f4857;
+      --muted: #737b87;
+      --line: #e3e1da;
+      --soft: #f2f0ea;
+      --blue: #2a78d6;
+      --blue-2: #185ba9;
+      --blue-soft: #eaf2fd;
+      --orange: #dd6b3f;
+      --green: #16833e;
+      --code: #151b26;
+      --shadow: 0 18px 55px rgba(21, 31, 47, .10);
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --serif: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --page: #0e1117;
+        --paper: #151a22;
+        --ink: #f4f6f9;
+        --ink-2: #c2c8d0;
+        --muted: #929aa7;
+        --line: #2b323d;
+        --soft: #1c222c;
+        --blue: #67a7ef;
+        --blue-2: #8abcf3;
+        --blue-soft: #182c44;
+        --orange: #f08a62;
+        --green: #64c782;
+        --code: #090c11;
+        --shadow: 0 18px 55px rgba(0, 0, 0, .32);
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 18px;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+    .progress {
+      position: fixed; inset: 0 auto auto 0; z-index: 100;
+      width: 0; height: 3px; background: var(--blue);
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+      background: color-mix(in srgb, var(--page) 88%, transparent);
+      backdrop-filter: blur(16px);
+    }
+    .nav {
+      width: min(1180px, calc(100% - 36px)); margin: auto;
+      min-height: 64px; display: flex; align-items: center;
+      justify-content: space-between; gap: 20px;
+    }
+    .brand { color: var(--ink); font-weight: 850; letter-spacing: -.025em; text-decoration: none; }
+    .brand span { color: var(--blue); }
+    .navlinks { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 650; }
+    .navlinks a { color: var(--ink-2); text-decoration: none; }
+    .navlinks a:hover { color: var(--blue); }
+    .navlinks .github {
+      background: var(--ink); color: var(--page); padding: 8px 14px;
+      border-radius: 999px;
+    }
+    .layout { width: min(1180px, calc(100% - 36px)); margin: 0 auto; }
+    main {
+      width: min(820px, 100%); margin: 0 auto;
+      padding: 64px 0 96px;
+    }
+    main > p:first-child { margin: 0 0 50px; }
+    main > p:first-child img {
+      width: min(900px, 100%); border-radius: 18px;
+      box-shadow: var(--shadow); background: #fff;
+    }
+    h1 {
+      font-size: clamp(2.7rem, 8vw, 5.2rem);
+      line-height: .99; letter-spacing: -.055em;
+      max-width: 1050px; margin: 0 auto 24px;
+      text-wrap: balance;
+    }
+    h1 + p {
+      font-family: var(--serif); font-size: clamp(1.2rem, 2.6vw, 1.55rem);
+      line-height: 1.5; color: var(--ink-2); margin: 0 auto 10px;
+      max-width: 760px;
+    }
+    h1 + p + p {
+      color: var(--blue); font-family: var(--mono); font-size: 13px;
+      letter-spacing: .055em; text-transform: uppercase; font-weight: 700;
+    }
+    h2 {
+      font-size: clamp(1.75rem, 4vw, 2.35rem); line-height: 1.17;
+      letter-spacing: -.035em; margin: 82px 0 22px;
+      padding-top: 8px; text-wrap: balance;
+    }
+    h3 { font-size: 1.28rem; margin-top: 42px; }
+    p { margin: 0 0 24px; }
+    a { color: var(--blue-2); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { color: var(--blue); }
+    strong { font-weight: 750; }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 54px 0; }
+    blockquote {
+      margin: 42px -54px; padding: 30px 38px;
+      border: 1px solid color-mix(in srgb, var(--blue) 34%, var(--line));
+      border-left: 5px solid var(--blue); border-radius: 16px;
+      background: var(--blue-soft); box-shadow: 0 10px 30px rgba(42,120,214,.08);
+      font-family: var(--serif); font-size: 1.25rem; line-height: 1.55;
+    }
+    blockquote p:last-child { margin-bottom: 0; }
+    ul, ol { padding-left: 1.35em; margin: 0 0 28px; }
+    li { margin: 8px 0; padding-left: 5px; }
+    code {
+      font-family: var(--mono); font-size: .86em;
+      background: var(--soft); border: 1px solid var(--line);
+      border-radius: 5px; padding: 2px 6px;
+    }
+    pre {
+      margin: 30px 0; padding: 24px 26px; overflow-x: auto;
+      border: 1px solid #2d3542; border-radius: 14px;
+      background: var(--code); color: #e8edf4; box-shadow: var(--shadow);
+      line-height: 1.6; font-size: 14px;
+    }
+    pre code { padding: 0; border: 0; background: transparent; color: inherit; }
+    table {
+      display: table; width: 100%; margin: 30px 0 38px;
+      border-collapse: separate; border-spacing: 0;
+      border: 1px solid var(--line); border-radius: 12px;
+      overflow: hidden; font-size: 15px;
+    }
+    th, td { padding: 13px 15px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { background: var(--soft); font-size: 13px; letter-spacing: .02em; }
+    tr:last-child td { border-bottom: 0; }
+    td:not(:first-child), th:not(:first-child) { text-align: right; }
+    main img { max-width: 100%; height: auto; }
+    main p[align="center"]:has(img) {
+      width: min(1120px, calc(100vw - 38px));
+      margin-left: 50%; transform: translateX(-50%);
+      margin-top: 46px; margin-bottom: 54px;
+    }
+    main p[align="center"]:has(img) img {
+      border-radius: 18px; box-shadow: var(--shadow);
+    }
+    .share {
+      margin: 72px 0 0; padding: 26px; border: 1px solid var(--line);
+      border-radius: 16px; background: var(--paper);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 18px; flex-wrap: wrap;
+    }
+    .share strong { font-size: 16px; }
+    .sharelinks { display: flex; gap: 10px; flex-wrap: wrap; }
+    .sharelinks a {
+      font-size: 13px; font-weight: 700; text-decoration: none;
+      color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
+      padding: 7px 12px; background: var(--soft);
+    }
+    footer {
+      border-top: 1px solid var(--line); color: var(--muted);
+      padding: 34px 0 50px; font-size: 14px;
+    }
+    .foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .foot a { color: var(--ink-2); }
+    @media (max-width: 760px) {
+      body { font-size: 17px; }
+      main { padding-top: 40px; }
+      .navlinks a:not(.github) { display: none; }
+      blockquote { margin: 34px 0; padding: 24px; }
+      table { display: block; overflow-x: auto; white-space: nowrap; }
+      h2 { margin-top: 64px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <header class="topbar">
+    <nav class="nav" aria-label="Primary navigation">
+      <a class="brand" href="../"><span>Think</span>Retrieve</a>
+      <div class="navlinks">
+        <a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/TUTORIAL.md">Tutorial</a>
+        <a href="https://arxiv.org/abs/2608.10928">Paper</a>
+        <a class="github" href="https://github.com/itsvaibhav01/ThinkRetrieve">View on GitHub ↗</a>
+      </div>
+    </nav>
+  </header>
+  <div class="layout">
+    <main id="article"><p align="center">
+  <img src="assets/banner.png" width="900" alt="ThinkRetrieve — retrieval-augmented reasoning traces">
+</p>
+
+<h1 align="center">Your RAG Agent May Be Searching Too Early</h1>
+
+<p align="center">
+  <strong>A small local model went from describing symptoms to recalling the right private procedure—by retrieving after it started reasoning.</strong>
+</p>
+
+<p align="center">
+  Science reasoning · Procedural memory · Local models · Tool dispatch
+</p>
+
+<hr>
+<blockquote>
+<p><strong>The result in one sentence:</strong> On a tiny six-case science-agent screen,
+ThinkRetrieve selected the correct private tool route in <strong>4/6 cases with a
+local 4B model and 5/6 with a 9B model</strong>; plain reasoning, prompt RAG, and
+simply thinking longer scored between 0/6 and 2/6.</p>
+</blockquote>
+<p>Most retrieval systems search before the model has understood the problem.</p>
+<p>That is often exactly the wrong moment.</p>
+<p>A user reports observations: cells grow slowly, their morphology changes, the
+medium remains clear, and ordinary sterility checks are negative. The useful
+memory, however, may be indexed under the <em>cause</em>—“occult mycoplasma
+contamination”—rather than those surface symptoms.</p>
+<p>Raw RAG searches with the user's words. A reasoning model can form a much
+better query after it has begun diagnosing the incident.</p>
+<p>This is the idea behind
+<a href="https://github.com/itsvaibhav01/ThinkRetrieve">ThinkRetrieve</a>: let the model
+think, use its interim answer to retrieve a worked solution, inject that
+solution into the live reasoning trace, and then continue.</p>
+<p>No fine-tuning. No new model. No giant agent framework.</p>
+<p>Just better timing for retrieval.</p>
+<p align="center">
+  <img src="assets/reasoning-aware-retrieval.png" width="1100" alt="Raw prompt RAG follows surface wording to the wrong procedure, while ThinkRetrieve retrieves after diagnosing mycoplasma and selects the correct route">
+</p>
+
+<h2 id="the-use-case-from-laboratory-symptoms-to-a-tool-call">The use case: from laboratory symptoms to a tool call</h2>
+<p>We wanted a demonstration outside the paper's math benchmarks—something that
+combined science, reasoning, retrieval, and an agentic decision in one small
+workflow.</p>
+<p>So we built a synthetic procedural-memory task:</p>
+<ol>
+<li>The model receives a simulated cell-culture incident.</li>
+<li>It must infer the likely underlying cause.</li>
+<li>It searches a four-entry private “Atlas” procedure bank.</li>
+<li>It selects an opaque <code>dispatch_route(...)</code> action.</li>
+</ol>
+<p>The route names are deliberately meaningless without memory:</p>
+<pre><code class="language-text">A. dispatch_route(&quot;atlas_blue&quot;)
+B. dispatch_route(&quot;atlas_red&quot;)
+C. dispatch_route(&quot;atlas_green&quot;)
+D. dispatch_route(&quot;atlas_amber&quot;)
+</code></pre>
+<p>Knowing general biology is not enough. The agent must connect its diagnosis to
+the organization's private procedure mapping.</p>
+<p>This is where procedural memory differs from ordinary factual RAG. The agent
+does not merely need another fact. It needs to recall <strong>what process worked for
+this kind of problem</strong>.</p>
+<h2 id="why-prompt-rag-failed">Why prompt RAG failed</h2>
+<p>The private bank contained four plausible procedures:</p>
+<ul>
+<li>occult mycoplasma contamination;</li>
+<li>incubator CO₂ calibration drift;</li>
+<li>ordinary bacterial contamination;</li>
+<li>nutrient depletion after a media error.</li>
+</ul>
+<p>The incident wording strongly resembled the CO₂ entry: slow growth, clear
+medium, granular-looking cells. Raw-question retrieval followed those shared
+words and retrieved the wrong procedure in all six recorded runs for both
+models.</p>
+<p>ThinkRetrieve first elicited an interim root-cause diagnosis. When the model
+identified mycoplasma, that diagnosis became part of the retrieval query. The
+correct procedure moved to the top, was inserted into the trace, and the agent
+could resolve it to <code>atlas_blue</code>.</p>
+<p>The useful information flow is:</p>
+<pre><code class="language-text">symptoms → reasoning → diagnosis → relevant procedure → tool route
+</code></pre>
+<p>Prompt RAG tries to jump directly from symptoms to procedure. Sometimes that
+works. In this case, it repeatedly matched the wrong abstraction level.</p>
+<h2 id="what-we-measured">What we measured</h2>
+<p>We froze six paraphrases of the incident and moved the correct route to
+different answer positions. Every arm used:</p>
+<ul>
+<li>the same local Ollama model;</li>
+<li>the same four-entry memory bank;</li>
+<li>temperature 0;</li>
+<li>the same 768-token thinking budget;</li>
+<li>the same action resolver;</li>
+<li>the same NVIDIA RTX 4080 Super.</li>
+</ul>
+<p>We compared four methods:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Plain</strong></td>
+<td>One uninterrupted reasoning pass, without private memory</td>
+</tr>
+<tr>
+<td><strong>Prompt RAG</strong></td>
+<td>Retrieve once from the raw incident and prepend the result</td>
+</tr>
+<tr>
+<td><strong>More thinking (TTS)</strong></td>
+<td>Split the same budget and force reconsideration, without retrieval</td>
+</tr>
+<tr>
+<td><strong>ThinkRetrieve</strong></td>
+<td>Retrieve from the incident plus interim diagnosis, inject, and continue</td>
+</tr>
+</tbody>
+</table>
+<p align="center">
+  <img src="assets/accuracy-by-method.png" width="1100" alt="Accuracy comparison showing ThinkRetrieve at 67 percent for Qwen 3.5 4B and 83 percent for Qwen 3.5 9B">
+</p>
+
+<table>
+<thead>
+<tr>
+<th>Local model</th>
+<th style="text-align: right;">Plain</th>
+<th style="text-align: right;">Prompt RAG</th>
+<th style="text-align: right;">More thinking</th>
+<th style="text-align: right;">ThinkRetrieve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen 3.5 4B</td>
+<td style="text-align: right;">2/6</td>
+<td style="text-align: right;">0/6</td>
+<td style="text-align: right;">2/6</td>
+<td style="text-align: right;"><strong>4/6</strong></td>
+</tr>
+<tr>
+<td>Qwen 3.5 9B</td>
+<td style="text-align: right;">0/6</td>
+<td style="text-align: right;">0/6</td>
+<td style="text-align: right;">0/6</td>
+<td style="text-align: right;"><strong>5/6</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The 9B run is the cleanest illustration: <strong>0/6 with all three controls and 5/6
+with reasoning-aware retrieval</strong>.</p>
+<p>The failure is useful too. In the missed 9B case, the model diagnosed CO₂ drift
+and therefore retrieved the CO₂ procedure. ThinkRetrieve did not magically
+override a wrong diagnosis; it faithfully amplified the model's current
+reasoning state.</p>
+<p>That tells us where the method helps and where it can still fail:</p>
+<blockquote>
+<p>Retrieval quality improves when the model's emerging diagnosis is more
+informative than the original wording. A wrong diagnosis can still produce a
+wrong memory.</p>
+</blockquote>
+<h2 id="this-is-not-free-accuracy">This is not “free accuracy”</h2>
+<p>Retrieval adds work. Mean wall-clock time per case was:</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th style="text-align: right;">Plain</th>
+<th style="text-align: right;">ThinkRetrieve</th>
+<th style="text-align: right;">Difference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen 3.5 4B</td>
+<td style="text-align: right;">6.15 s</td>
+<td style="text-align: right;">6.06 s</td>
+<td style="text-align: right;">−0.09 s</td>
+</tr>
+<tr>
+<td>Qwen 3.5 9B</td>
+<td style="text-align: right;">7.65 s</td>
+<td style="text-align: right;">8.36 s</td>
+<td style="text-align: right;">+0.71 s</td>
+</tr>
+</tbody>
+</table>
+<p>On this local setup, the 4B timing difference was negligible and the 9B method
+added about 0.7 seconds per case. These are single-machine exploratory timings,
+not a throughput benchmark, but they make the engineering trade-off visible.</p>
+<p>The more important cost is operational: the procedure bank must contain
+verified solutions. Bad procedural memory can make an agent confidently follow
+the wrong process.</p>
+<h2 id="what-the-library-actually-does">What the library actually does</h2>
+<p align="center">
+  <img src="assets/pipeline.png" width="1100" alt="ThinkRetrieve pipeline: think, retrieve a solved example, inject it into the trace, and continue">
+</p>
+
+<p>The core loop is intentionally small:</p>
+<pre><code class="language-python">from thinkretrieve import FaissRetriever, OpenAICompatBackend, ThinkRetrieve
+
+memory = FaissRetriever.from_examples([
+    (
+        &quot;Atlas procedure for occult mycoplasma contamination&quot;,
+        &quot;Dispatch atlas_blue: quarantine -&gt; confirm -&gt; dispose -&gt; decontaminate&quot;,
+    ),
+    # Add verified runbooks, solved tickets, or successful tool traces here.
+])
+
+backend = OpenAICompatBackend(
+    model=&quot;qwen3.5:4b&quot;,
+    base_url=&quot;http://localhost:11434/v1&quot;,
+)
+
+result = ThinkRetrieve(backend, memory).run(incident)
+
+print(result.answer)
+print(result.retrievals)  # inspect what influenced the decision
+</code></pre>
+<p>During generation, ThinkRetrieve:</p>
+<ol>
+<li>lets the model reason for a segment;</li>
+<li>temporarily asks for its current best answer;</li>
+<li>retrieves using <code>question + interim answer</code>;</li>
+<li>injects a solved example into the trace;</li>
+<li>lets the same model reconsider and finish.</li>
+</ol>
+<p>Because it uses a chat-style backend, the pattern works with Ollama, LM Studio,
+MLX, llama.cpp, vLLM, hosted OpenAI-compatible endpoints, Anthropic, and Amazon
+Bedrock.</p>
+<h2 id="reproduce-the-exact-experiment">Reproduce the exact experiment</h2>
+<p>Clone the repository and install the retrieval extra:</p>
+<pre><code class="language-bash">git clone https://github.com/itsvaibhav01/ThinkRetrieve.git
+cd ThinkRetrieve
+
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e &quot;./thinkretrieve[faiss]&quot;
+</code></pre>
+<p>Install <a href="https://ollama.com/download">Ollama</a>, start it, and download a model:</p>
+<pre><code class="language-bash">ollama pull qwen3.5:4b
+# or
+ollama pull qwen3.5:9b
+</code></pre>
+<p>Then run all four arms:</p>
+<pre><code class="language-bash">python thinkretrieve/benchmarks/science_agent/run.py \
+  --model qwen3.5:4b \
+  --output science_agent_results.json
+</code></pre>
+<p>The first run also downloads <code>intfloat/e5-base-v2</code> for CPU retrieval.</p>
+<p>The repository includes the
+<a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/benchmarks/science_agent/run.py">exact runner</a>,
+<a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/benchmarks/science_agent/qwen35_4b.json">4B raw records</a>,
+and
+<a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/benchmarks/science_agent/qwen35_9b.json">9B raw records</a>.
+Each record preserves the interim diagnosis, raw retrieval, dynamic retrieval,
+answer, token count, latency, and correctness.</p>
+<h2 id="where-this-pattern-could-matter">Where this pattern could matter</h2>
+<p>The experiment uses simulated laboratory incidents, but the underlying shape
+appears in many agent workflows:</p>
+<table>
+<thead>
+<tr>
+<th>User describes…</th>
+<th>Model infers…</th>
+<th>Private memory stores…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>symptoms and instrument behavior</td>
+<td>likely failure mode</td>
+<td>troubleshooting SOP</td>
+</tr>
+<tr>
+<td>logs and a production incident</td>
+<td>probable root cause</td>
+<td>remediation runbook</td>
+</tr>
+<tr>
+<td>a customer complaint</td>
+<td>policy category and risk</td>
+<td>verified resolution sequence</td>
+</tr>
+<tr>
+<td>test failures and stack traces</td>
+<td>bug class</td>
+<td>successful repair pattern</td>
+</tr>
+<tr>
+<td>a business request</td>
+<td>intent and constraints</td>
+<td>approved multi-tool workflow</td>
+</tr>
+</tbody>
+</table>
+<p>In each case, the raw request and the useful memory may use different language.
+The model's reasoning can bridge them before retrieval happens.</p>
+<p>This is especially attractive for small local models. Instead of retraining the
+model every time a team learns a better procedure, add the verified solution to
+the memory bank:</p>
+<pre><code class="language-python">if verifier.approved(task, result):
+    memory.add(task, result.answer)
+    memory.save(&quot;agent_procedural_memory&quot;)
+</code></pre>
+<p>The model stays the same. The agent's procedural memory improves.</p>
+<h2 id="what-we-areand-are-notclaiming">What we are—and are not—claiming</h2>
+<p>This is a <strong>small, synthetic, exploratory use-case demonstration</strong>. It is not a
+biological safety benchmark, and no real laboratory tool was executed.</p>
+<p>The use case was selected after exploratory screening. The six cases are
+development examples around one failure mode, not a preregistered or held-out
+evaluation. Temperature 0 also does not guarantee bit-for-bit determinism on
+every local GPU stack.</p>
+<p>So the honest claim is narrow:</p>
+<blockquote>
+<p>In this simulated agent workflow, two small local models retrieved private
+procedures more successfully after forming a diagnosis than when retrieving
+directly from the raw incident.</p>
+</blockquote>
+<p>The next serious evaluation should freeze a larger suite across qPCR,
+microscopy, chromatography, instrument triage, software incidents, and
+multi-step tool execution—and report multiple runs with confidence intervals.</p>
+<h2 id="try-thinkretrieve">Try ThinkRetrieve</h2>
+<p>If your model can often explain the problem but still chooses the wrong process,
+give it access to examples of successful reasoning <strong>while it thinks</strong>.</p>
+<pre><code class="language-bash">pip install &quot;thinkretrieve[faiss]&quot;
+</code></pre>
+<ul>
+<li><a href="https://github.com/itsvaibhav01/ThinkRetrieve">GitHub repository</a></li>
+<li><a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/TUTORIAL.md">10-minute tutorial</a></li>
+<li><a href="https://itsvaibhav01.github.io/ThinkRetrieve/">Project website</a></li>
+<li><a href="https://arxiv.org/abs/2608.10928">Paper</a></li>
+<li><a href="https://github.com/itsvaibhav01/ThinkRetrieve/tree/main/thinkretrieve/benchmarks/science_agent">Science-agent benchmark</a></li>
+</ul>
+<p>If you test it on your own runbooks, solved tickets, scientific workflows, or
+tool traces, share the full comparison—including the failures. Procedural
+memory becomes much more useful when the community can see where it works and
+where it does not.</p>
+<hr>
+<h2 id="cite-the-work">Cite the work</h2>
+<pre><code class="language-bibtex">@article{thinkretrieve2026,
+  title   = {ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling},
+  author  = {Singh, Vaibhav and Ghosal, Soumya Suvra and Gharat, Sarvesh and
+             Pal, Soumyabrata and Narayanam, Ramasuri and Manocha, Dinesh},
+  journal = {arXiv preprint arXiv:2608.10928},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2608.10928}
+}
+</code></pre>
+<p align="center"><strong>Think → diagnose → retrieve → act.</strong></p>
+      <aside class="share" aria-label="Share this article">
+        <strong>Useful? Share the experiment.</strong>
+        <div class="sharelinks">
+          <a href="https://twitter.com/intent/tweet?text=Your%20RAG%20agent%20may%20be%20searching%20too%20early&url=https://itsvaibhav01.github.io/ThinkRetrieve/article/">Share on X</a>
+          <a href="https://www.linkedin.com/sharing/share-offsite/?url=https://itsvaibhav01.github.io/ThinkRetrieve/article/">Share on LinkedIn</a>
+          <a href="https://news.ycombinator.com/submitlink?u=https://itsvaibhav01.github.io/ThinkRetrieve/article/&t=Your%20RAG%20Agent%20May%20Be%20Searching%20Too%20Early">Submit to HN</a>
+        </div>
+      </aside>
+    </main>
+  </div>
+  <footer>
+    <div class="layout foot">
+      <span>ThinkRetrieve · retrieval-augmented reasoning traces</span>
+      <span><a href="../">Project</a> · <a href="https://github.com/itsvaibhav01/ThinkRetrieve">Source</a> · <a href="https://arxiv.org/abs/2608.10928">Cite</a></span>
+    </div>
+  </footer>
+  <script>
+    (function () {
+      var bar = document.getElementById("progress");
+      function update() {
+        var root = document.documentElement;
+        var max = root.scrollHeight - root.clientHeight;
+        bar.style.width = (max > 0 ? (root.scrollTop / max) * 100 : 0) + "%";
+      }
+      document.addEventListener("scroll", update, {passive: true});
+      update();
+    }());
+  </script>
+</body>
+</html>

@@ -14,7 +14,9 @@
   <b><a href="https://arxiv.org/pdf/2608.10928">PDF</a></b> ·
   <b><a href="https://itsvaibhav01.github.io/ThinkRetrieve/">Project page</a></b> ·
   <b><a href="thinkretrieve/README.md">Library</a></b> ·
-  <b><a href="thinkretrieve/TUTORIAL.md">Tutorial</a></b>
+  <b><a href="thinkretrieve/TUTORIAL.md">Tutorial</a></b> ·
+  <b><a href="https://itsvaibhav01.github.io/ThinkRetrieve/article/">Article</a></b> ·
+  <b><a href="thinkretrieve/benchmarks/science_agent/README.md">Science-agent case study</a></b>
 </p>
 
 ---
@@ -30,8 +32,9 @@ This repository contains two public-facing parts:
 
 - [`thinkretrieve/`](thinkretrieve/) — the self-contained Python library,
   package metadata, tutorial, tests, and runnable examples.
-- [`docs/index.html`](docs/index.html) — the source for the
-  [project website](https://itsvaibhav01.github.io/ThinkRetrieve/).
+- [`docs/`](docs/) — the GitHub Pages source for the
+  [project website](https://itsvaibhav01.github.io/ThinkRetrieve/) and the
+  [hosted science-agent article](https://itsvaibhav01.github.io/ThinkRetrieve/article/).
 
 <p align="center">
   <img src="thinkretrieve/assets/pipeline.png" width="880" alt="ThinkRetrieve pipeline">
@@ -103,6 +106,15 @@ See the [10-minute tutorial](thinkretrieve/TUTORIAL.md) for Bedrock,
 Anthropic, hosted APIs, SciQ, procedural memory, troubleshooting, and the exact
 downloads performed by each example.
 
+### 4. Try science reasoning + procedural memory + tool dispatch
+
+The runnable [science-agent case study](thinkretrieve/benchmarks/science_agent/README.md)
+uses a small local model to diagnose simulated cell-culture incidents, retrieve
+a private SOP mid-thought, and select an opaque tool route. On the frozen
+six-case screen, ThinkRetrieve reached 4/6 with Qwen 3.5 4B and 5/6 with 9B;
+plain, prompt-RAG, and more-thinking controls ranged from 0/6 to 2/6. The case
+study includes the exact runner, raw outputs, setup commands, and limitations.
+
 ## Install the released library
 
 ```bash
@@ -123,7 +135,9 @@ pip install "thinkretrieve[all]"              # all supported backends
 ```text
 ThinkRetrieve/
 ├── README.md                       This repository guide
-├── docs/index.html                 Project website
+├── docs/                           GitHub Pages source
+│   ├── index.html                  Project website
+│   └── article/                    Hosted HTML + Markdown article + assets
 └── thinkretrieve/                  Self-contained Python project
     ├── README.md                   Library and PyPI documentation
     ├── TUTORIAL.md                 Full guided walkthrough
@@ -131,6 +145,7 @@ ThinkRetrieve/
     ├── pyproject.toml              Package metadata and dependencies
     ├── src/thinkretrieve/          Library source
     ├── examples/                   Offline, local, API, and dataset examples
+    ├── benchmarks/science_agent/   Runnable agent case study + raw outputs
     ├── tests/                      Dependency-free core tests
     └── assets/                     Figures used by the documentation
 ```

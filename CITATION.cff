@@ -1,0 +1,42 @@
+cff-version: 1.2.0
+message: "If you use ThinkRetrieve in your research, please cite the paper below."
+title: ThinkRetrieve
+type: software
+authors:
+  - family-names: Singh
+    given-names: Vaibhav
+version: 0.1.2
+date-released: 2026-08-12
+url: "https://itsvaibhav01.github.io/ThinkRetrieve/"
+repository-code: "https://github.com/itsvaibhav01/ThinkRetrieve"
+abstract: >-
+  Retrieval-augmented test-time scaling for reasoning models. ThinkRetrieve
+  retrieves similar worked examples at intermediate reasoning steps and injects
+  them into the live reasoning trace.
+keywords:
+  - retrieval-augmented generation
+  - test-time scaling
+  - reasoning models
+  - procedural memory
+  - RAG
+license: MIT
+preferred-citation:
+  type: article
+  title: "ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling"
+  authors:
+    - family-names: Singh
+      given-names: Vaibhav
+    - family-names: Ghosal
+      given-names: Soumya Suvra
+    - family-names: Gharat
+      given-names: Sarvesh
+    - family-names: Pal
+      given-names: Soumyabrata
+    - family-names: Narayanam
+      given-names: Ramasuri
+    - family-names: Manocha
+      given-names: Dinesh
+  doi: 10.48550/arXiv.2608.10928
+  journal: arXiv
+  year: 2026
+  url: "https://arxiv.org/abs/2608.10928"

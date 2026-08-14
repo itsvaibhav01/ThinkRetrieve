@@ -1,0 +1,26 @@
+# ThinkRetrieve
+
+> ThinkRetrieve is an open-source Python library and research framework for
+> retrieval-augmented test-time scaling. It retrieves worked examples while a
+> reasoning model is thinking and injects them into the live reasoning trace.
+
+## Primary links
+
+- [Project page](https://itsvaibhav01.github.io/ThinkRetrieve/)
+- [Research paper](https://arxiv.org/abs/2608.10928)
+- [Paper PDF](https://arxiv.org/pdf/2608.10928)
+- [Source code](https://github.com/itsvaibhav01/ThinkRetrieve)
+- [Python package](https://pypi.org/project/thinkretrieve/)
+- [Tutorial](https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/TUTORIAL.md)
+- [Technical article](https://itsvaibhav01.github.io/ThinkRetrieve/article/)
+
+## Citation
+
+Singh, Vaibhav; Ghosal, Soumya Suvra; Gharat, Sarvesh; Pal, Soumyabrata;
+Narayanam, Ramasuri; and Manocha, Dinesh. “ThinkRetrieve:
+Retrieval-Augmented Reasoning Traces for Test-Time Scaling.” arXiv:2608.10928,
+2026. https://doi.org/10.48550/arXiv.2608.10928
+
+## License
+
+The ThinkRetrieve Python library is available under the MIT License.

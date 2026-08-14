@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://itsvaibhav01.github.io/ThinkRetrieve/sitemap.xml

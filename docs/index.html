@@ -281,7 +281,7 @@
 <header class="wrap">
   <div class="hero">
     <div>
-      <div class="eyebrow">Open-source library · paper · research code</div>
+      <div class="eyebrow">Open-source library · paper · runnable examples</div>
       <h1>Thinking longer isn’t thinking better.<br>
           <span class="tr">Thinking with examples</span> is.</h1>
       <p class="lede">
@@ -292,7 +292,7 @@
         API, no GPU required.
       </p>
       <div class="cta-row">
-        <a class="btn primary" href="https://pypi.org/project/thinkretrieve/">Get started →</a>
+        <a class="btn primary" href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/TUTORIAL.md">Start tutorial →</a>
         <span class="pipcmd">$ <b>pip install "thinkretrieve[faiss]"</b></span>
       </div>
       <div class="reslinks">
@@ -307,6 +307,10 @@
         <a class="reslink" href="https://pypi.org/project/thinkretrieve/" aria-label="Install the library from PyPI">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
           <span class="txt"><b>Library</b><span class="sub">pypi.org/project/thinkretrieve</span></span>
+        </a>
+        <a class="reslink" href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/TUTORIAL.md" aria-label="Open the step-by-step tutorial">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span class="txt"><b>Tutorial</b><span class="sub">offline and full runs</span></span>
         </a>
       </div>
     </div>
@@ -536,8 +540,8 @@
     retrieve <em>documents and facts</em> (what to know). ThinkRetrieve retrieves
     <em>complete solved examples</em> (how to reason) and injects them inside the
     live thinking trace. A reproduction script for the API path ships in the repo
-    (<span style="font-family:var(--mono); font-size:12.5px;">scripts/bench_thinkretrieve_bedrock.py</span> —
-    AIME 2025, TTS vs ThinkRetrieve over Amazon Bedrock).
+    (<a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/examples/compare_tts_vs_thinkretrieve.py"><span style="font-family:var(--mono); font-size:12.5px;">thinkretrieve/examples/compare_tts_vs_thinkretrieve.py</span></a> —
+    plain, prompt-RAG, TTS, and ThinkRetrieve over Ollama or Amazon Bedrock).
   </p>
 </section>
 
@@ -578,17 +582,32 @@
   <div class="eyebrow">Don’t take our word for it</div>
   <h2>Run the comparison on your machine</h2>
   <p class="section-note">
-    One command indexes GSM8K’s training solutions, answers test questions twice
-    with the <em>same model and same thinking budget</em> — plain long thinking
-    vs. ThinkRetrieve — and prints the table. Checkpointed, resumable, and the
-    baseline is just <code style="font-family:var(--mono); font-size:14px;">retriever=None</code>,
-    so it’s always apples-to-apples.
+    The comparison downloads GSM8K and an E5 encoder, indexes training
+    solutions, and evaluates four arms with the <em>same model and same thinking
+    budget</em>. It is checkpointed and resumable, and the baseline is just
+    <code style="font-family:var(--mono); font-size:14px;">retriever=None</code>,
+    so it is always apples-to-apples.
   </p>
-  <pre class="code"><span class="c"># Amazon Bedrock:</span>
-python examples/compare_tts_vs_thinkretrieve.py <span class="k">--backend</span> bedrock <span class="k">--model</span> qwen.qwen3-32b-v1:0
+  <pre class="code"><span class="c"># Clone once</span>
+git clone https://github.com/itsvaibhav01/ThinkRetrieve.git
+cd ThinkRetrieve
 
-<span class="c"># or a local model on your laptop (Ollama):</span>
-python examples/compare_tts_vs_thinkretrieve.py <span class="k">--backend</span> openai <span class="k">--model</span> qwen3:4b
+<span class="c"># Fast offline verification: no model, dataset, GPU, or API key</span>
+python -m pip install -e ./thinkretrieve
+python thinkretrieve/examples/offline_dummy.py
+
+<span class="c"># Real local smoke run: downloads qwen3:4b, GSM8K, and E5</span>
+python -m pip install -e <span class="s">"./thinkretrieve[faiss]"</span> datasets
+ollama pull qwen3:4b
+python thinkretrieve/examples/compare_tts_vs_thinkretrieve.py \
+  <span class="k">--backend</span> openai <span class="k">--model</span> qwen3:4b \
+  <span class="k">--limit</span> 2 <span class="k">--bank-size</span> 100 <span class="k">--budget</span> 512
+
+<span class="c"># Full defaults after the smoke run</span>
+python thinkretrieve/examples/compare_tts_vs_thinkretrieve.py <span class="k">--backend</span> openai <span class="k">--model</span> qwen3:4b
+
+<span class="c"># Amazon Bedrock alternative (AWS credentials and charges apply)</span>
+python thinkretrieve/examples/compare_tts_vs_thinkretrieve.py <span class="k">--backend</span> bedrock <span class="k">--model</span> qwen.qwen3-32b-v1:0
 
 <span class="c"># Measured output — MacBook (24 GB), Qwen3-1.7B-4bit via MLX,</span>
 <span class="c"># 60 GSM8K questions, identical 2,048-token thinking budget:</span>
@@ -627,7 +646,7 @@ python examples/compare_tts_vs_thinkretrieve.py <span class="k">--backend</span>
   </div>
   <p class="section-note" style="margin-top:14px; font-size:13.5px;">
     Full walkthrough of all three recipes:
-    <span style="font-family:var(--mono); font-size:12.5px;">thinkretrieve/TUTORIAL.md</span> in the repo.
+    <a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/TUTORIAL.md"><span style="font-family:var(--mono); font-size:12.5px;">thinkretrieve/TUTORIAL.md</span></a> in the repo.
   </p>
 </section>
 
@@ -651,6 +670,11 @@ backend = OpenAICompatBackend(model=<span class="s">"qwen3:4b"</span>,
 result = ThinkRetrieve(backend, retriever).run(
     <span class="s">"A phone costs $250 after a 20% discount. Original price?"</span>)
 <span class="k">print</span>(result.answer, result.retrievals)</pre>
+  <p class="section-note" style="margin-top:14px; font-size:13.5px;">
+    This local example requires <code>ollama pull qwen3:4b</code> and
+    <code>pip install "thinkretrieve[faiss]"</code>. The model is replaceable:
+    use any compatible local server, hosted OpenAI-style API, Anthropic, or Bedrock.
+  </p>
   <div class="backends">
     <span>Ollama</span><span>LM Studio</span><span>MLX</span><span>llama.cpp</span>
     <span>vLLM</span><span>OpenAI</span><span>Anthropic</span><span>Amazon Bedrock</span>
@@ -713,13 +737,13 @@ result = ThinkRetrieve(backend, retriever).run(
 
   <p class="section-note">
     <em>ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling</em>.
-    The research harness — all baselines, trigger studies, graders, and audits —
-    lives in the same repository as the library.
+    The paper, installable library, guided tutorial, and runnable comparison
+    examples are linked from this repository.
   </p>
 
   <pre class="code">@article{thinkretrieve2026,
   title   = {ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling},
-  author  = {Singh, Vaibhav and Ghosal, Soumya Sourav and Gharat, Sarvesh and
+  author  = {Singh, Vaibhav and Ghosal, Soumya Suvra and Gharat, Sarvesh and
              Pal, Soumyabrata and Narayanam, Ramasuri and Manocha, Dinesh},
   journal = {arXiv preprint arXiv:2608.10928},
   year    = {2026},
@@ -729,7 +753,7 @@ result = ThinkRetrieve(backend, retriever).run(
 
 <footer class="wrap">
   <div class="row">
-    <span>MIT licensed · <a href="https://github.com/itsvaibhav01/ThinkRetrieve">github.com/itsvaibhav01/ThinkRetrieve</a></span>
+    <span><a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/LICENSE">MIT licensed</a> · <a href="https://github.com/itsvaibhav01/ThinkRetrieve">github.com/itsvaibhav01/ThinkRetrieve</a></span>
     <span class="eyebrow">think → retrieve → inject → repeat</span>
   </div>
 </footer>

@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "thinkretrieve"
+version = "0.1.2"
+description = "Retrieval-augmented test-time scaling: inject retrieved worked examples into a reasoning model's thinking trace, mid-thought."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [{ name = "Vaibhav Singh" }]
+keywords = [
+    "rag",
+    "retrieval",
+    "test-time-scaling",
+    "reasoning",
+    "llm",
+    "faiss",
+    "in-context-learning",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "httpx>=0.24",
+]
+
+[project.optional-dependencies]
+faiss = ["faiss-cpu>=1.7", "sentence-transformers>=2.2", "numpy"]
+anthropic = ["anthropic>=0.40"]
+bedrock = ["boto3>=1.34"]
+all = [
+    "faiss-cpu>=1.7",
+    "sentence-transformers>=2.2",
+    "numpy",
+    "anthropic>=0.40",
+    "boto3>=1.34",
+]
+
+[project.urls]
+Homepage = "https://itsvaibhav01.github.io/ThinkRetrieve/"
+Paper = "https://arxiv.org/abs/2608.10928"
+Repository = "https://github.com/itsvaibhav01/ThinkRetrieve"
+Documentation = "https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/TUTORIAL.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/thinkretrieve"]

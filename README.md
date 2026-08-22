@@ -20,6 +20,7 @@
 </p>
 
 ---
+<h3>⭐ Accepted for EMNLP 2025 findings</h3>
 
 # ThinkRetrieve
 

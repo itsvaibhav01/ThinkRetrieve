@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>When should a local RAG agent retrieve? A six-case walkthrough</title><meta name="description" content="A reproducible ThinkRetrieve local-model demonstration, with recorded results, retrieval failures, and a practical evaluation checklist."><link rel="canonical" href="https://itsvaibhav01.github.io/ThinkRetrieve/article/retrieval-timing.html"><meta property="og:type" content="article"><meta property="og:title" content="When should a local RAG agent retrieve? A six-case walkthrough"><meta property="og:url" content="https://itsvaibhav01.github.io/ThinkRetrieve/article/retrieval-timing.html"><meta property="og:description" content="A reproducible ThinkRetrieve local-model demonstration, with recorded results, retrieval failures, and a practical evaluation checklist."><meta property="og:image" content="https://itsvaibhav01.github.io/ThinkRetrieve/article/assets/accuracy-by-method.png"><meta name="twitter:card" content="summary_large_image"><style>body{max-width:820px;margin:48px auto;padding:0 22px;font:18px/1.7 system-ui,sans-serif;color:#182332;background:#fafbfc}h1{line-height:1.2}a{color:#185cbd}img{max-width:100%}pre{overflow:auto;padding:18px;background:#edf1f6;font-size:14px}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px;border-bottom:1px solid #ccd5df}code{overflow-wrap:anywhere}nav{font-size:15px}</style></head><body><nav><a href="../">ThinkRetrieve</a> / Research notes</nav><main><h1>When should a local RAG agent retrieve? A six-case walkthrough</h1>
+<p>By Vaibhav Singh, a coauthor of ThinkRetrieve. Published September 6, 2026. Prepared with AI assistance from the project documentation and saved experiment records.</p>
+<p>A retrieval query can change after a model starts reasoning. That is the practical idea behind ThinkRetrieve: ask for an interim answer, use it together with the original question to retrieve a worked solution, and then let the model continue with that example.</p>
+<p>This post walks through a small local-model demonstration. <strong>It uses six paraphrases of one synthetic incident, selected after exploratory screening. These are development examples, not a held-out benchmark.</strong></p>
+<h2>The task: remember the right procedure</h2>
+<p>The simulated agent receives observations about a laboratory incident. It must infer a cause, retrieve one of four private procedures, and choose an opaque tool route such as <code>dispatch_route("atlas_blue")</code>. The names have no useful meaning without the procedure bank. No real laboratory action is executed.</p>
+<p>The raw incident wording resembles one procedure, while a correct interim diagnosis points to another. This makes it possible to inspect whether retrieving after diagnosis changes the selected memory.</p>
+<pre><code class="language-text">observations → interim diagnosis → worked example → final tool selection
+</code></pre>
+<p>This is a demonstration of procedural retrieval, not laboratory advice.</p>
+<h2>What the recorded runs show</h2>
+<p>Both models ran locally through Ollama on an RTX 4080 Super, with temperature 0 and a configured 768-token thinking budget. The same four-entry bank was available to the retrieval conditions. Plain reasoning and extra thinking had no private-memory retrieval.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th style="text-align: right;">Plain</th>
+<th style="text-align: right;">Prompt RAG</th>
+<th style="text-align: right;">Extra thinking</th>
+<th style="text-align: right;">ThinkRetrieve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen 3.5 4B</td>
+<td style="text-align: right;">2/6</td>
+<td style="text-align: right;">0/6</td>
+<td style="text-align: right;">2/6</td>
+<td style="text-align: right;">4/6</td>
+</tr>
+<tr>
+<td>Qwen 3.5 9B</td>
+<td style="text-align: right;">0/6</td>
+<td style="text-align: right;">0/6</td>
+<td style="text-align: right;">0/6</td>
+<td style="text-align: right;">5/6</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Recorded six-case results; exploratory, not held-out" src="https://itsvaibhav01.github.io/ThinkRetrieve/article/assets/accuracy-by-method.png" /></p>
+<p>In the missed 9B example, the interim diagnosis was wrong and retrieval selected the wrong procedure. The mechanism can reinforce an incorrect hypothesis. It helps only when the evolving reasoning supplies a useful retrieval query and the bank contains an appropriate example.</p>
+<p>The plain condition also lacks the private mapping needed for reliable tool selection. Its score should not be read as a general measure of the model’s reasoning ability.</p>
+<p>Mean recorded latency was 6.06 seconds for ThinkRetrieve 4B and 8.36 seconds for ThinkRetrieve 9B, versus 6.15 and 7.65 seconds for plain reasoning. These single-machine timings are illustrative. Equal configured thinking budgets do not establish equal total computation: interim probes, replayed input, retrieval, and final generation also cost work.</p>
+<h2>Try the experiment locally</h2>
+<p>With Python, Git, and a running Ollama server:</p>
+<pre><code class="language-sh">git clone https://github.com/itsvaibhav01/ThinkRetrieve.git
+cd ThinkRetrieve
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -e './thinkretrieve[faiss]'
+ollama pull qwen3.5:4b
+python thinkretrieve/benchmarks/science_agent/run.py \
+  --model qwen3.5:4b --output science_agent_results.json
+</code></pre>
+<p>The first run downloads the embedding model. Model downloads require network access and sufficient memory. For a free installation check without a model or API key, run <code>python thinkretrieve/examples/offline_dummy.py</code>; that example uses scripted responses and is not an accuracy test.</p>
+<p>The <a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/7e245c10b05a5b1c83f283a659cd210a0e19c8fb/thinkretrieve/benchmarks/science_agent/run.py">experiment runner</a> and <a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/7e245c10b05a5b1c83f283a659cd210a0e19c8fb/thinkretrieve/benchmarks/science_agent/qwen35_4b.json">4B</a> / <a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/7e245c10b05a5b1c83f283a659cd210a0e19c8fb/thinkretrieve/benchmarks/science_agent/qwen35_9b.json">9B</a> records used for this write-up are pinned to a source revision. The run command above checks out the current default branch; record your commit and model digest when comparing results.</p>
+<h2>A useful next experiment</h2>
+<p>Try this pattern on a held-out collection of solved support tickets or debugging runbooks. Freeze the evaluation cases first, remove overlap with the bank, and retain both successful and failed runs. Compare raw-question retrieval and interim-answer retrieval. To isolate timing itself, also compare the same retrieved example inserted before versus during reasoning.</p>
+<p>Report complete outputs, retrieval choices, latency, and all model-call token usage. A larger test may show a smaller gain or no gain; this small example establishes a behavior worth testing, not a general superiority claim.</p>
+<p><a href="https://itsvaibhav01.github.io/ThinkRetrieve/article/">Read the longer walkthrough</a> · <a href="https://huggingface.co/spaces/tronrover/ThinkRetrieve-Research-Explorer">Explore the recorded demo</a> · <a href="https://github.com/itsvaibhav01/ThinkRetrieve">Code</a></p>
+<p>The separate research paper is <a href="https://arxiv.org/abs/2608.10928">ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling</a>, Singh et al. (2026), accepted to Findings of EMNLP 2026. The linked version is the arXiv preprint. If you use the method in research, the repository provides <a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/CITATION.cff">citation metadata</a>.</p></main></body></html>

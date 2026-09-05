@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling</title>
+  <meta name="description" content="ThinkRetrieve research paper: retrieve solved examples inside reasoning traces for test-time scaling. Read the abstract, access the paper, and download citations.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <link rel="canonical" href="https://itsvaibhav01.github.io/ThinkRetrieve/paper/">
+  <link rel="sitemap" type="application/xml" href="../sitemap.xml">
+  <link rel="alternate" type="application/x-bibtex" href="thinkretrieve.bib" title="BibTeX citation">
+  <link rel="alternate" type="application/x-research-info-systems" href="thinkretrieve.ris" title="RIS citation">
+  <meta name="citation_title" content="ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling">
+  <meta name="citation_author" content="Vaibhav Singh">
+  <meta name="citation_author" content="Soumya Suvra Ghosal">
+  <meta name="citation_author" content="Sarvesh Gharat">
+  <meta name="citation_author" content="Soumyabrata Pal">
+  <meta name="citation_author" content="Ramasuri Narayanam">
+  <meta name="citation_author" content="Dinesh Manocha">
+  <meta name="citation_publication_date" content="2026/08/11">
+  <meta name="citation_doi" content="10.48550/arXiv.2608.10928">
+  <meta name="citation_arxiv_id" content="2608.10928">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ThinkRetrieve">
+  <meta property="og:title" content="ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling">
+  <meta property="og:description" content="Read the research abstract, access the arXiv paper and code, and download BibTeX or RIS citations.">
+  <meta property="og:url" content="https://itsvaibhav01.github.io/ThinkRetrieve/paper/">
+  <meta property="og:image" content="https://itsvaibhav01.github.io/ThinkRetrieve/article/assets/banner.png">
+  <meta property="og:image:alt" content="ThinkRetrieve — retrieval-augmented reasoning traces">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling">
+  <meta name="twitter:description" content="Research paper, abstract, code, and downloadable citations for retrieval-augmented test-time scaling.">
+  <meta name="twitter:image" content="https://itsvaibhav01.github.io/ThinkRetrieve/article/assets/banner.png">
+  <meta name="twitter:image:alt" content="ThinkRetrieve — retrieval-augmented reasoning traces">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ScholarlyArticle",
+    "@id": "https://doi.org/10.48550/arXiv.2608.10928",
+    "name": "ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling",
+    "headline": "ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling",
+    "description": "A test-time scaling framework that retrieves solved examples at intermediate reasoning steps and injects them directly into reasoning traces.",
+    "author": [
+      {"@type": "Person", "name": "Vaibhav Singh"},
+      {"@type": "Person", "name": "Soumya Suvra Ghosal"},
+      {"@type": "Person", "name": "Sarvesh Gharat"},
+      {"@type": "Person", "name": "Soumyabrata Pal"},
+      {"@type": "Person", "name": "Ramasuri Narayanam"},
+      {"@type": "Person", "name": "Dinesh Manocha"}
+    ],
+    "datePublished": "2026-08-11",
+    "inLanguage": "en",
+    "isAccessibleForFree": true,
+    "creativeWorkStatus": "Preprint",
+    "identifier": "doi:10.48550/arXiv.2608.10928",
+    "url": "https://arxiv.org/abs/2608.10928",
+    "sameAs": "https://arxiv.org/abs/2608.10928",
+    "mainEntityOfPage": "https://itsvaibhav01.github.io/ThinkRetrieve/paper/",
+    "image": "https://itsvaibhav01.github.io/ThinkRetrieve/article/assets/banner.png",
+    "encoding": {"@type": "MediaObject", "encodingFormat": "application/pdf", "contentUrl": "https://arxiv.org/pdf/2608.10928"},
+    "keywords": ["test-time scaling", "retrieval-augmented generation", "reasoning models", "chain-of-thought", "worked examples"]
+  }
+  </script>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.7; }
+    body { max-width: 860px; margin: auto; padding: 28px 24px 72px; }
+    a { color: #236fbc; text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+    nav, .links { display: flex; gap: 12px 24px; flex-wrap: wrap; }
+    header { margin: 48px 0 36px; }
+    h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.15; letter-spacing: -.03em; }
+    h2 { margin-top: 40px; }
+    .authors { font-size: 1.15rem; }
+    .status { color: #555; }
+    pre { padding: 20px; border: 1px solid #8886; border-radius: 8px; overflow-x: auto; font-size: .85rem; }
+    footer { margin-top: 48px; border-top: 1px solid #8886; padding-top: 20px; }
+    @media (prefers-color-scheme: dark) { a { color: #8bbfff; } .status { color: #bbb; } }
+  </style>
+</head>
+<body>
+  <nav aria-label="Primary navigation"><a href="../">ThinkRetrieve project</a><a href="../article/">Technical article</a><a href="https://github.com/itsvaibhav01/ThinkRetrieve">Code and examples</a></nav>
+  <main>
+    <header>
+      <h1>ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling</h1>
+      <p class="authors">Vaibhav Singh, Soumya Suvra Ghosal, Sarvesh Gharat, Soumyabrata Pal, Ramasuri Narayanam, and Dinesh Manocha</p>
+      <p class="status">arXiv preprint · Published <time datetime="2026-08-11">11 August 2026</time> · arXiv:2608.10928</p>
+      <p>DOI: <a href="https://doi.org/10.48550/arXiv.2608.10928">10.48550/arXiv.2608.10928</a></p>
+      <div class="links"><a href="https://arxiv.org/abs/2608.10928">Read on arXiv</a><a href="https://arxiv.org/pdf/2608.10928">Read full paper (PDF)</a><a href="#citation">Cite this paper</a></div>
+    </header>
+    <section aria-labelledby="abstract">
+      <h2 id="abstract">Abstract</h2>
+      <p>Large Reasoning Models (LRMs) improve performance by allocating additional inference-time compute to generate extended chain-of-thought reasoning. However, recent studies reveal that sequential test-time scaling often yields diminishing or even negative returns, as longer traces exhibit increased uncertainty, error compounding, and drift from the original problem.</p>
+      <p>We propose ThinkRetrieve, a test-time scaling framework that augments the reasoning traces of LRMs with dynamically retrieved solved examples at each reasoning step. Given an external corpus of problems paired with step-by-step solutions, ThinkRetrieve retrieves relevant exemplars at each intermediate step and injects them directly into the thinking trace, providing the model with guidance on how to reason rather than merely what facts are relevant.</p>
+      <p>Experiments across five reasoning models (1.5B–8B parameters) on GSM-8K, MATH-500, AIME 2025, and SciQ demonstrate that ThinkRetrieve consistently improves accuracy over standard test-time scaling, with relative gains of up to 60% on AIME 2025.</p>
+      <p><a href="https://arxiv.org/abs/2608.10928">Author-written abstract from the arXiv record.</a> See the full paper for the evaluation protocol, baselines, and limitations.</p>
+    </section>
+    <section aria-labelledby="resources">
+      <h2 id="resources">Code and reproducibility</h2>
+      <p>The <a href="https://github.com/itsvaibhav01/ThinkRetrieve">repository</a> includes the Python library and runnable examples. Start with the <a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/TUTORIAL.md">tutorial</a> or the <a href="https://github.com/itsvaibhav01/ThinkRetrieve/blob/main/thinkretrieve/examples/compare_tts_vs_thinkretrieve.py">four-method comparison script</a>.</p>
+      <p>The <a href="../article/">science-agent article</a> is a separate exploratory six-case demonstration with synthetic incidents and private tool routes, selected after exploratory screening. Its results are not a general agent accuracy estimate or a biological safety benchmark.</p>
+    </section>
+    <section aria-labelledby="citation">
+      <h2 id="citation">Cite this paper</h2>
+      <p>Vaibhav Singh, Soumya Suvra Ghosal, Sarvesh Gharat, Soumyabrata Pal, Ramasuri Narayanam, and Dinesh Manocha (2026). <em>ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling.</em> arXiv:2608.10928. <a href="https://doi.org/10.48550/arXiv.2608.10928">https://doi.org/10.48550/arXiv.2608.10928</a>.</p>
+      <p class="links"><a href="thinkretrieve.bib" download>Download BibTeX</a><a href="thinkretrieve.ris" download>Download RIS (Zotero / EndNote)</a></p>
+      <pre><code>@article{thinkretrieve2026,
+  title   = {ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling},
+  author  = {Singh, Vaibhav and Ghosal, Soumya Suvra and Gharat, Sarvesh and
+             Pal, Soumyabrata and Narayanam, Ramasuri and Manocha, Dinesh},
+  journal = {arXiv preprint arXiv:2608.10928},
+  year    = {2026},
+  doi     = {10.48550/arXiv.2608.10928},
+  url     = {https://arxiv.org/abs/2608.10928}
+}</code></pre>
+    </section>
+  </main>
+  <footer><a href="../">Project and benchmark overview</a> · <a href="../llms.txt">Machine-readable project guide</a></footer>
+</body>
+</html>

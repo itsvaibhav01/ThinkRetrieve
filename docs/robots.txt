@@ -1,3 +1,5 @@
+# Crawlers read https://itsvaibhav01.github.io/robots.txt, not this project path.
+# See SEO.md for the domain-root deployment and sitemap submission steps.
 User-agent: *
 Allow: /
 

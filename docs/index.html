@@ -2,12 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="sitemap" type="application/xml" href="sitemap.xml">
+<link rel="describedby" type="text/plain" href="llms.txt">
+<meta property="og:site_name" content="ThinkRetrieve">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ThinkRetrieve — retrieval-augmented test-time scaling</title>
+<title>ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling</title>
 <link rel="canonical" href="https://itsvaibhav01.github.io/ThinkRetrieve/">
 <meta name="description" content="ThinkRetrieve: procedural memory for reasoning models. Retrieve solved examples mid-thought — higher accuracy, fewer tokens, any chat API, no GPU.">
 <meta property="og:title" content="ThinkRetrieve — retrieval-augmented test-time scaling">
-<meta property="og:description" content="Index solved problems once; your reasoning model recalls the most similar worked solution mid-thought. Measured on a MacBook: +6.7 points over plain querying at the same budget.">
+<meta property="og:description" content="Research paper and open-source Python library for retrieving worked examples inside reasoning traces. Explore the method, benchmarks, and reproducible examples.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://itsvaibhav01.github.io/ThinkRetrieve/">
 <meta property="og:image" content="https://itsvaibhav01.github.io/ThinkRetrieve/article/assets/banner.png">
@@ -16,6 +20,21 @@
 <meta name="twitter:title" content="ThinkRetrieve — retrieval-augmented test-time scaling">
 <meta name="twitter:description" content="Open-source procedural memory for reasoning models: retrieve worked examples inside the reasoning trace.">
 <meta name="twitter:image" content="https://itsvaibhav01.github.io/ThinkRetrieve/article/assets/banner.png">
+<meta name="twitter:image:alt" content="ThinkRetrieve — retrieval-augmented reasoning traces">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "@id": "https://itsvaibhav01.github.io/ThinkRetrieve/#software",
+  "name": "ThinkRetrieve",
+  "description": "Python library for retrieval-augmented test-time scaling with worked examples injected into intermediate reasoning traces.",
+  "url": "https://itsvaibhav01.github.io/ThinkRetrieve/",
+  "codeRepository": "https://github.com/itsvaibhav01/ThinkRetrieve",
+  "programmingLanguage": "Python",
+  "license": "https://spdx.org/licenses/MIT.html",
+  "citation": {"@type": "ScholarlyArticle", "@id": "https://doi.org/10.48550/arXiv.2608.10928", "name": "ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling", "url": "https://itsvaibhav01.github.io/ThinkRetrieve/paper/"}
+}
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%F0%9F%94%8E%3C/text%3E%3C/svg%3E">
 <style>
   :root {
@@ -753,7 +772,7 @@ result = ThinkRetrieve(backend, retriever).run(
 
 <section class="wrap">
   <div class="eyebrow">Paper</div>
-  <h2>Citation</h2>
+  <h2 id="citation">Citation</h2>
 
   <p class="section-note">
     <em>ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling</em>.
@@ -761,12 +780,20 @@ result = ThinkRetrieve(backend, retriever).run(
     examples are linked from this repository.
   </p>
 
+  <p>Vaibhav Singh, Soumya Suvra Ghosal, Sarvesh Gharat, Soumyabrata Pal,
+    Ramasuri Narayanam, and Dinesh Manocha. arXiv preprint, 11 August 2026.</p>
+  <p><a href="paper/">Paper abstract and citation details</a> ·
+    <a href="paper/thinkretrieve.bib" download>Download BibTeX</a> ·
+    <a href="paper/thinkretrieve.ris" download>Download RIS (Zotero / EndNote)</a> ·
+    <a href="https://doi.org/10.48550/arXiv.2608.10928">DOI</a></p>
+
   <pre class="code">@article{thinkretrieve2026,
   title   = {ThinkRetrieve: Retrieval-Augmented Reasoning Traces for Test-Time Scaling},
   author  = {Singh, Vaibhav and Ghosal, Soumya Suvra and Gharat, Sarvesh and
              Pal, Soumyabrata and Narayanam, Ramasuri and Manocha, Dinesh},
   journal = {arXiv preprint arXiv:2608.10928},
   year    = {2026},
+  doi     = {10.48550/arXiv.2608.10928},
   url     = {https://arxiv.org/abs/2608.10928}
 }</pre>
 </section>

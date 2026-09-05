@@ -13,6 +13,7 @@
   <b><a href="https://arxiv.org/abs/2608.10928">Paper</a></b> ·
   <b><a href="https://arxiv.org/pdf/2608.10928">PDF</a></b> ·
   <b><a href="https://itsvaibhav01.github.io/ThinkRetrieve/">Project page</a></b> ·
+  <b><a href="https://itsvaibhav01.github.io/ThinkRetrieve/paper/">Abstract &amp; citations</a></b> ·
   <b><a href="thinkretrieve/README.md">Library</a></b> ·
   <b><a href="thinkretrieve/TUTORIAL.md">Tutorial</a></b> ·
   <b><a href="https://itsvaibhav01.github.io/ThinkRetrieve/article/">Article</a></b> ·
@@ -170,6 +171,7 @@ random retrieval in every reported model–benchmark cell.
              Pal, Soumyabrata and Narayanam, Ramasuri and Manocha, Dinesh},
   journal = {arXiv preprint arXiv:2608.10928},
   year    = {2026},
+  doi     = {10.48550/arXiv.2608.10928},
   url     = {https://arxiv.org/abs/2608.10928}
 }
 ```

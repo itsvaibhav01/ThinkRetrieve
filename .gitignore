@@ -43,10 +43,8 @@ results/
 logs/
 *.log
 
-# Local article sources (GitHub Pages uses the generated HTML and PNG assets)
-docs/article/README.md
+# Local publishing drafts and editable artwork
 docs/article/PUBLISHING.md
-docs/article/build.py
 docs/article/assets/*.svg
 
 # Notebooks
